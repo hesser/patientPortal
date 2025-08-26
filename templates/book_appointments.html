@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment - Patient Portal{% endblock %}
+{% block page_title %}Book Appointment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar-plus me-2"></i>Book New Appointment</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="appointmentForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="doctor_id" class="form-label">Select Doctor <span class="text-danger">*</span></label>
+                            <select class="form-select" id="doctor_id" name="doctor_id" required>
+                                <option value="">Choose a doctor...</option>
+                                {% for doctor in doctors %}
+                                <option value="{{ doctor.id }}" 
+                                        data-specialty="{{ doctor.specialty }}"
+                                        data-email="{{ doctor.email or '' }}"
+                                        data-phone="{{ doctor.phone or '' }}">
+                                    {{ doctor.name }} - {{ doctor.specialty }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="specialty_filter" class="form-label">Filter by Specialty</label>
+                            <select class="form-select" id="specialty_filter">
+                                <option value="">All Specialties</option>
+                                {% set specialties = doctors|map(attribute='specialty')|unique|list|sort %}
+                                {% for specialty in specialties %}
+                                <option value="{{ specialty }}">{{ specialty }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Doctor Information Display -->
+                    <div id="doctorInfo" class="alert alert-info" style="display: none;">
+                        <h6><i class="fas fa-user-md me-2"></i>Doctor Information</h6>
+                        <div id="doctorDetails"></div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="appointment_date" class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="appointment_date" name="appointment_date" required>
+                            <div class="form-text">Supported formats: YYYY-MM-DD, DD-MM-YYYY, MM-DD-YYYY, DD/MM/YYYY</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="appointment_time" class="form-label">Time <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="appointment_time" name="appointment_time" required>
+                            <div class="form-text">Supported formats: HH:MM, HH:MM:SS, H:MM AM/PM</div>
+                        </div>
+                    </div>
+                    
+                    <!-- For modern browsers that support datetime-local (hidden backup) -->
+                    <input type="hidden" id="appointment_datetime" name="appointment_datetime">
+                    
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">Reason for Visit <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="reason" name="reason" rows="4" required
+                                  placeholder="Please describe the reason for your appointment (e.g., routine checkup, specific symptoms, follow-up visit, etc.)"></textarea>
+                        <div class="form-text">Provide details to help the doctor prepare for your visit</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="additional_notes" class="form-label">Additional Notes</label>
+                        <textarea class="form-control" id="additional_notes" name="additional_notes" rows="2"
+                                  placeholder="Any additional information or special requests (optional)"></textarea>
+                    </div>
+                    
+                    <!-- Appointment Summary -->
+                    <div id="appointmentSummary" class="alert alert-success" style="display: none;">
+                        <h6><i class="fas fa-calendar-check me-2"></i>Appointment Summary</h6>
+                        <div id="summaryDetails"></div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('appointments') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Appointments
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="fas fa-calendar-plus me-2"></i>Book Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Available Time Slots Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-clock me-2"></i>Available Time Slots</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6>Morning</h6>
+                        <ul class="list-unstyled small">
+                            <li>8:00 AM - 11:30 AM</li>
+                            <li>30-minute intervals</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Afternoon</h6>
+                        <ul class="list-unstyled small">
+                            <li>12:00 PM - 4:30 PM</li>
+                            <li>30-minute intervals</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Evening</h6>
+                        <ul class="list-unstyled small">
+                            <li>5:00 PM - 6:00 PM</li>
+                            <li>30-minute intervals</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Appointment Guidelines -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Appointment Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-clock me-2"></i>Before Your Appointment</h6>
+                        <ul class="small">
+                            <li>Arrive 15 minutes early for check-in</li>
+                            <li>Bring a valid ID and insurance card</li>
+                            <li>Prepare a list of current medications</li>
+                            <li>Write down questions you want to ask</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-calendar-times me-2"></i>Cancellation Policy</h6>
+                        <ul class="small">
+                            <li>Cancel at least 24 hours in advance</li>
+                            <li>Use the portal or call the office</li>
+                            <li>Late cancellations may incur fees</li>
+                            <li>Emergency situations are exceptions</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const doctorSelect = document.getElementById('doctor_id');
+    const specialtyFilter = document.getElementById('specialty_filter');
+    const appointmentDate = document.getElementById('appointment_date');
+    const appointmentTime = document.getElementById('appointment_time');
+    const appointmentDateTime = document.getElementById('appointment_datetime');
+    const doctorInfo = document.getElementById('doctorInfo');
+    const doctorDetails = document.getElementById('doctorDetails');
+    const appointmentSummary = document.getElementById('appointmentSummary');
+    const summaryDetails = document.getElementById('summaryDetails');
+    const reasonField = document.getElementById('reason');
+    const form = document.getElementById('appointmentForm');
+
+    // Set minimum date to today
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    document.getElementById('appointment_date').min = today;
+    
+    // Set maximum date to 3 months from now
+    const maxDate = new Date();
+    maxDate.setMonth(maxDate.getMonth() + 3);
+    document.getElementById('appointment_date').max = maxDate.toISOString().split('T')[0];
+
+    // Specialty filter functionality
+    specialtyFilter.addEventListener('change', function() {
+        const selectedSpecialty = this.value;
+        const options = doctorSelect.querySelectorAll('option[data-specialty]');
+        
+        // Reset doctor selection
+        doctorSelect.value = '';
+        hideElements();
+        
+        options.forEach(option => {
+            if (selectedSpecialty === '' || option.dataset.specialty === selectedSpecialty) {
+                option.style.display = '';
+            } else {
+                option.style.display = 'none';
+            }
+        });
+    });
+
+    // Doctor selection handler
+    doctorSelect.addEventListener('change', function() {
+        if (this.value) {
+            const selectedOption = this.options[this.selectedIndex];
+            const email = selectedOption.dataset.email;
+            const phone = selectedOption.dataset.phone;
+            
+            let details = `<strong>${selectedOption.textContent}</strong><br>`;
+            if (email) details += `<i class="fas fa-envelope me-1"></i>${email}<br>`;
+            if (phone) details += `<i class="fas fa-phone me-1"></i>${phone}`;
+            
+            doctorDetails.innerHTML = details;
+            doctorInfo.style.display = 'block';
+            updateSummary();
+        } else {
+            hideElements();
+        }
+    });
+
+    // Date, time, and reason change handlers
+    appointmentDate.addEventListener('change', function() {
+        updateDateTimeHidden();
+        updateSummary();
+    });
+    appointmentTime.addEventListener('change', function() {
+        updateDateTimeHidden();
+        updateSummary();
+    });
+    reasonField.addEventListener('input', updateSummary);
+    
+    // Update hidden datetime field for form submission
+    function updateDateTimeHidden() {
+        if (appointmentDate.value && appointmentTime.value) {
+            appointmentDateTime.value = `${appointmentDate.value}T${appointmentTime.value}`;
+        }
+    }
+
+    function updateSummary() {
+        if (doctorSelect.value && appointmentDate.value && appointmentTime.value && reasonField.value.trim()) {
+            const selectedDoctor = doctorSelect.options[doctorSelect.selectedIndex].textContent;
+            
+            // Create a date object from the separate inputs
+            const dateTimeStr = `${appointmentDate.value}T${appointmentTime.value}`;
+            const dateObj = new Date(dateTimeStr);
+            
+            const formattedDate = dateObj.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            const formattedTime = dateObj.toLocaleTimeString('en-US', { 
+                hour: 'numeric', 
+                minute: '2-digit',
+                hour12: true 
+            });
+
+            summaryDetails.innerHTML = `
+                <strong>Doctor:</strong> ${selectedDoctor}<br>
+                <strong>Date:</strong> ${formattedDate}<br>
+                <strong>Time:</strong> ${formattedTime}<br>
+                <strong>Reason:</strong> ${reasonField.value.substring(0, 100)}${reasonField.value.length > 100 ? '...' : ''}
+            `;
+            appointmentSummary.style.display = 'block';
+        } else {
+            appointmentSummary.style.display = 'none';
+        }
+    }
+
+    function hideElements() {
+        doctorInfo.style.display = 'none';
+        appointmentSummary.style.display = 'none';
+    }
+
+    // Form validation
+    form.addEventListener('submit', function(e) {
+        // Combine date and time for validation
+        const dateTimeStr = `${appointmentDate.value}T${appointmentTime.value}`;
+        const selectedDateTime = new Date(dateTimeStr);
+        const now = new Date();
+        
+        // Check if appointment is in the future
+        if (selectedDateTime <= now) {
+            e.preventDefault();
+            alert('Please select a future date and time for your appointment.');
+            return false;
+        }
+        
+        // Check if appointment is during business hours (8 AM to 6 PM)
+        const hour = selectedDateTime.getHours();
+        if (hour < 8 || hour >= 18) {
+            e.preventDefault();
+            alert('Please select an appointment time between 8:00 AM and 6:00 PM.');
+            return false;
+        }
+        
+        // Check if appointment is on weekdays (Monday to Friday)
+        const dayOfWeek = selectedDateTime.getDay();
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+            e.preventDefault();
+            alert('Please select an appointment on a weekday (Monday to Friday).');
+            return false;
+        }
+        
+        // All validations passed
+        return true;
+    });
+
+    // Round appointment time to nearest 30 minutes
+    appointmentTime.addEventListener('change', function() {
+        if (this.value) {
+            const [hours, minutes] = this.value.split(':').map(Number);
+            let adjustedMinutes = minutes;
+            let adjustedHours = hours;
+            
+            // Round to nearest 30-minute interval
+            if (minutes > 0 && minutes < 30) {
+                adjustedMinutes = 30;
+            } else if (minutes > 30) {
+                adjustedMinutes = 0;
+                adjustedHours = (hours + 1) % 24;
+            }
+            
+            // Update the input value
+            this.value = `${adjustedHours.toString().padStart(2, '0')}:${adjustedMinutes.toString().padStart(2, '0')}`;
+            updateDateTimeHidden();
+            updateSummary();
+        }
+    });
+
+    // Auto-focus on doctor selection
+    doctorSelect.focus();
+    
+    // Add real-time validation feedback
+    doctorSelect.addEventListener('change', function() {
+        if (this.value) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+        }
+    });
+    
+    appointmentDate.addEventListener('change', function() {
+        if (this.value) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+        }
+    });
+    
+    appointmentTime.addEventListener('change', function() {
+        if (this.value) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+        }
+    });
+    
+    reasonField.addEventListener('input', function() {
+        if (this.value.trim()) {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        } else {
+            this.classList.remove('is-valid');
+        }
+    });
+});
+</script>
+{% endblock %}

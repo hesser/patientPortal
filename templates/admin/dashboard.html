@@ -1,0 +1,245 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Admin Dashboard - Patient Portal{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <div class="display-4 text-danger mb-2">{{ patients_count }}</div>
+                <h6 class="text-muted">Total Patients</h6>
+                <a href="{{ url_for('admin_patients') }}" class="btn btn-sm btn-outline-danger mt-2">View All</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <div class="display-4 text-info mb-2">{{ appointments_count }}</div>
+                <h6 class="text-muted">Appointments</h6>
+                <a href="{{ url_for('admin_appointments') }}" class="btn btn-sm btn-outline-info mt-2">View All</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <div class="display-4 text-success mb-2">{{ prescriptions_count }}</div>
+                <h6 class="text-muted">Prescriptions</h6>
+                <a href="{{ url_for('admin_prescriptions') }}" class="btn btn-sm btn-outline-success mt-2">View All</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <div class="display-4 text-primary mb-2">{{ doctors_count }}</div>
+                <h6 class="text-muted">Doctors</h6>
+                <a href="{{ url_for('admin_doctors') }}" class="btn btn-sm btn-outline-primary mt-2">View All</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Recent Patients</h5>
+                <a href="{{ url_for('admin_patients') }}" class="btn btn-sm btn-danger">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for patient in recent_patients %}
+                    <a href="{{ url_for('admin_patient_detail', patient_id=patient.id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ patient.first_name }} {{ patient.last_name }}</h6>
+                            <small class="text-muted">{{ patient.created_at.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <p class="mb-1 small">{{ patient.email }}</p>
+                        <small class="text-muted">
+                            <i class="fas fa-phone me-1"></i>{{ patient.phone or 'No phone number' }}
+                        </small>
+                    </a>
+                    {% endfor %}
+                </div>
+                
+                {% if not recent_patients %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No recent patients</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Patient Demographics</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="demographicsChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Upcoming Appointments</h5>
+                <a href="{{ url_for('admin_appointments') }}" class="btn btn-sm btn-danger">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for appointment in upcoming_appointments %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">
+                                <a href="{{ url_for('admin_patient_detail', patient_id=appointment.patient_id) }}" class="text-decoration-none">
+                                    {{ appointment.patient.first_name }} {{ appointment.patient.last_name }}
+                                </a>
+                            </h6>
+                            <small class="text-muted">{{ appointment.appointment_date.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <p class="mb-1 small">
+                            <i class="fas fa-user-md me-1"></i>{{ appointment.doctor.name }} ({{ appointment.doctor.specialty }})
+                        </p>
+                        <small class="text-muted">
+                            <i class="fas fa-clock me-1"></i>{{ appointment.appointment_date.strftime('%I:%M %p') }}
+                            <span class="ms-2 badge bg-primary">{{ appointment.status }}</span>
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if not upcoming_appointments %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No upcoming appointments</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Monthly Patient Registrations</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="registrationsChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('admin_add_patient') }}" class="btn btn-danger mb-3">
+                                <i class="fas fa-user-plus me-2"></i>Add New Patient
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('admin_add_doctor') }}" class="btn btn-primary mb-3">
+                                <i class="fas fa-user-md me-2"></i>Add New Doctor
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('admin_appointments') }}" class="btn btn-info mb-3">
+                                <i class="fas fa-calendar-plus me-2"></i>Manage Appointments
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('admin_prescriptions') }}" class="btn btn-success mb-3">
+                                <i class="fas fa-prescription me-2"></i>Manage Prescriptions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Demographics Chart
+    const demographicsCtx = document.getElementById('demographicsChart').getContext('2d');
+    const demographicsChart = new Chart(demographicsCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Under 18', '18-30', '31-45', '46-60', 'Over 60'],
+            datasets: [{
+                data: [{{ age_groups[0] }}, {{ age_groups[1] }}, {{ age_groups[2] }}, {{ age_groups[3] }}, {{ age_groups[4] }}],
+                backgroundColor: [
+                    '#f8d7da',
+                    '#e2e3e5',
+                    '#d1e7dd',
+                    '#cfe2ff',
+                    '#fff3cd'
+                ],
+                borderColor: [
+                    '#dc3545',
+                    '#6c757d',
+                    '#198754',
+                    '#0d6efd',
+                    '#ffc107'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right',
+                }
+            }
+        }
+    });
+    
+    // Registrations Chart
+    const registrationsCtx = document.getElementById('registrationsChart').getContext('2d');
+    const registrationsChart = new Chart(registrationsCtx, {
+        type: 'line',
+        data: {
+            labels: {{ months|safe }},
+            datasets: [{
+                label: 'New Patients',
+                data: {{ monthly_registrations }},
+                fill: false,
+                borderColor: '#721c24',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

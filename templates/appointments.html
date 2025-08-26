@@ -1,0 +1,544 @@
+{% extends "base.html" %}
+
+{% block title %}My Appointments - Patient Portal{% endblock %}
+{% block page_title %}My Appointments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-alt me-2"></i>My Appointments</h2>
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Book New Appointment
+    </a>
+</div>
+
+<!-- Filter and Search -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <label for="statusFilter" class="form-label">Filter by Status</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="all">All Appointments</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="specialtyFilter" class="form-label">Filter by Specialty</label>
+                <select class="form-select" id="specialtyFilter">
+                    <option value="all">All Specialties</option>
+                    {% set specialties = appointments|map(attribute='doctor.specialty')|unique|list %}
+                    {% for specialty in specialties %}
+                    <option value="{{ specialty }}">{{ specialty }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="searchInput" class="form-label">Search Doctor or Reason</label>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search...">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="appointmentsTable">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-user-md me-1"></i>Doctor</th>
+                        <th><i class="fas fa-stethoscope me-1"></i>Specialty</th>
+                        <th><i class="fas fa-clock me-1"></i>Date & Time</th>
+                        <th><i class="fas fa-comment-medical me-1"></i>Reason</th>
+                        <th><i class="fas fa-info-circle me-1"></i>Status</th>
+                        <th><i class="fas fa-cogs me-1"></i>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr data-status="{{ appointment.status }}" data-specialty="{{ appointment.doctor.specialty }}">
+                        <td>
+                            <strong>{{ appointment.doctor.name }}</strong>
+                            {% if appointment.doctor.phone %}
+                            <br><small class="text-muted"><i class="fas fa-phone me-1"></i>{{ appointment.doctor.phone }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ appointment.doctor.specialty }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ appointment.appointment_date.strftime('%B %d, %Y') }}</strong>
+                            <br><small class="text-muted">{{ appointment.appointment_date.strftime('%I:%M %p') }}</small>
+                            {% set now = moment() %}
+                            {% if appointment.appointment_date > now and appointment.status == 'scheduled' %}
+                                {% set time_diff = (appointment.appointment_date - now).total_seconds() %}
+                                {% if time_diff < 86400 %}
+                                <br><small class="text-info">
+                                    <i class="fas fa-exclamation-circle me-1"></i>Today
+                                </small>
+                                {% elif time_diff < 604800 %}
+                                <br><small class="text-info">
+                                    <i class="fas fa-clock me-1"></i>This week
+                                </small>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.reason %}
+                                {{ appointment.reason[:100] }}{% if appointment.reason|length > 100 %}...{% endif %}
+                            {% else %}
+                                <span class="text-muted">No reason specified</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.status == 'scheduled' %}
+                                <span class="badge bg-primary"><i class="fas fa-calendar-check me-1"></i>Scheduled</span>
+                            {% elif appointment.status == 'completed' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Completed</span>
+                            {% elif appointment.status == 'cancelled' %}
+                                <span class="badge bg-secondary"><i class="fas fa-times-circle me-1"></i>Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.status == 'scheduled' %}
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#appointmentModal{{ appointment.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}" 
+                                       class="btn btn-outline-danger"
+                                       onclick="return confirm('Are you sure you want to cancel this appointment with {{ appointment.doctor.name }}?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                </div>
+                            {% else %}
+                                <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#appointmentModal{{ appointment.id }}">
+                                    <i class="fas fa-eye me-1"></i>View
+                                </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Summary -->
+        <div class="mt-3 p-3 bg-light rounded">
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <strong class="text-primary">{{ appointments|selectattr('status', 'equalto', 'scheduled')|list|length }}</strong>
+                    <small class="d-block text-muted">Scheduled</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-success">{{ appointments|selectattr('status', 'equalto', 'completed')|list|length }}</strong>
+                    <small class="d-block text-muted">Completed</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-secondary">{{ appointments|selectattr('status', 'equalto', 'cancelled')|list|length }}</strong>
+                    <small class="d-block text-muted">Cancelled</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-info">{{ appointments|length }}</strong>
+                    <small class="d-block text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+            <h5>No Appointments Found</h5>
+            <p class="text-muted">You don't have any appointments scheduled yet.</p>
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Book Your First Appointment
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Appointment Detail Modals -->
+{% for appointment in appointments %}
+<div class="modal fade" id="appointmentModal{{ appointment.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-calendar-alt me-2"></i>Appointment Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-clock me-2"></i>Appointment Time</h6>
+                        <p class="mb-1"><strong>{{ appointment.appointment_date.strftime('%A, %B %d, %Y') }}</strong></p>
+                        <p class="mb-1">{{ appointment.appointment_date.strftime('%I:%M %p') }}</p>
+                        <p class="mb-1"><small class="text-muted">Duration: {{ appointment.duration }} minutes</small></p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6><i class="fas fa-comment-medical me-2"></i>Reason for Visit</h6>
+                <p>{{ appointment.reason or 'No reason specified' }}</p>
+                
+                {% if appointment.notes %}
+                <h6><i class="fas fa-sticky-note me-2"></i>Notes</h6>
+                <p>{{ appointment.notes }}</p>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>Status:</strong>
+                        {% if appointment.status == 'scheduled' %}
+                            <span class="badge bg-primary ms-2">Scheduled</span>
+                        {% elif appointment.status == 'completed' %}
+                            <span class="badge bg-success ms-2">Completed</span>
+                        {% elif appointment.status == 'cancelled' %}
+                            <span class="badge bg-secondary ms-2">Cancelled</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">
+                        Booked on {{ appointment.created_at.strftime('%B %d, %Y') }}
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                {% if appointment.status == 'scheduled' %}
+                <a href="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}" 
+                   class="btn btn-outline-danger"
+                   onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                    <i class="fas fa-times me-1"></i>Cancel Appointment
+                </a>
+                {% endif %}
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const statusFilter = document.getElementById('statusFilter');
+    const specialtyFilter = document.getElementById('specialtyFilter');
+    const searchInput = document.getElementById('searchInput');
+    const table = document.getElementById('appointmentsTable');
+    const rows = table ? table.querySelectorAll('tbody tr') : [];
+
+    function filterTable() {
+        const statusValue = statusFilter.value;
+        const specialtyValue = specialtyFilter.value;
+        const searchValue = searchInput.value.toLowerCase();
+
+        rows.forEach(row => {
+            const status = row.dataset.status;
+            const specialty = row.dataset.specialty;
+            const text = row.textContent.toLowerCase();
+
+            const statusMatch = statusValue === 'all' || status === statusValue;
+            const specialtyMatch = specialtyValue === 'all' || specialty === specialtyValue;
+            const searchMatch = searchValue === '' || text.includes(searchValue);
+
+            if (statusMatch && specialtyMatch && searchMatch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    if (statusFilter) statusFilter.addEventListener('change', filterTable);
+    if (specialtyFilter) specialtyFilter.addEventListener('change', filterTable);
+    if (searchInput) searchInput.addEventListener('input', filterTable);
+});
+</script>
+{% endblock %}<h6><i class="fas fa-user-md me-2"></i>Doctor Information</h6>
+                        <p class="mb-1"><strong>{{ appointment.doctor.name }}</strong></p>
+                        <p class="mb-1"><small class="text-muted">{{ appointment.doctor.specialty }}</small></p>
+                        {% if appointment.doctor.email %}
+                        <p class="mb-1"><small><i class="fas fa-envelope me-1"></i>{{ appointment.doctor.email }}</small></p>
+                        {% endif %}
+                        {% if appointment.doctor.phone %}
+                        <p class="mb-1"><small><i class="fas fa-phone me-1"></i>{{ appointment.doctor.phone }}</small></p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        {% extends "base.html" %}
+
+{% block title %}My Appointments - Patient Portal{% endblock %}
+{% block page_title %}My Appointments{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-alt me-2"></i>My Appointments</h2>
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Book New Appointment
+    </a>
+</div>
+
+<!-- Filter and Search -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <label for="statusFilter" class="form-label">Filter by Status</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="all">All Appointments</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="specialtyFilter" class="form-label">Filter by Specialty</label>
+                <select class="form-select" id="specialtyFilter">
+                    <option value="all">All Specialties</option>
+                    {% set specialties = appointments|map(attribute='doctor.specialty')|unique|list %}
+                    {% for specialty in specialties %}
+                    <option value="{{ specialty }}">{{ specialty }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="searchInput" class="form-label">Search Doctor or Reason</label>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search...">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="appointmentsTable">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-user-md me-1"></i>Doctor</th>
+                        <th><i class="fas fa-stethoscope me-1"></i>Specialty</th>
+                        <th><i class="fas fa-clock me-1"></i>Date & Time</th>
+                        <th><i class="fas fa-comment-medical me-1"></i>Reason</th>
+                        <th><i class="fas fa-info-circle me-1"></i>Status</th>
+                        <th><i class="fas fa-cogs me-1"></i>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr data-status="{{ appointment.status }}" data-specialty="{{ appointment.doctor.specialty }}">
+                        <td>
+                            <strong>{{ appointment.doctor.name }}</strong>
+                            {% if appointment.doctor.phone %}
+                            <br><small class="text-muted"><i class="fas fa-phone me-1"></i>{{ appointment.doctor.phone }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ appointment.doctor.specialty }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ appointment.appointment_date.strftime('%B %d, %Y') }}</strong>
+                            <br><small class="text-muted">{{ appointment.appointment_date.strftime('%I:%M %p') }}</small>
+                            {% set time_until = (appointment.appointment_date - moment()).total_seconds() if appointment.appointment_date > moment() else 0 %}
+                            {% if time_until > 0 and appointment.status == 'scheduled' %}
+                            <br><small class="text-info">
+                                {% if time_until < 86400 %}
+                                <i class="fas fa-exclamation-circle me-1"></i>Today
+                                {% elif time_until < 604800 %}
+                                <i class="fas fa-clock me-1"></i>This week
+                                {% endif %}
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.reason %}
+                                {{ appointment.reason[:100] }}{% if appointment.reason|length > 100 %}...{% endif %}
+                            {% else %}
+                                <span class="text-muted">No reason specified</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.status == 'scheduled' %}
+                                <span class="badge bg-primary"><i class="fas fa-calendar-check me-1"></i>Scheduled</span>
+                            {% elif appointment.status == 'completed' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Completed</span>
+                            {% elif appointment.status == 'cancelled' %}
+                                <span class="badge bg-secondary"><i class="fas fa-times-circle me-1"></i>Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if appointment.status == 'scheduled' %}
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#appointmentModal{{ appointment.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <a href="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}" 
+                                       class="btn btn-outline-danger"
+                                       onclick="return confirm('Are you sure you want to cancel this appointment with {{ appointment.doctor.name }}?')">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                </div>
+                            {% else %}
+                                <button type="button" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#appointmentModal{{ appointment.id }}">
+                                    <i class="fas fa-eye me-1"></i>View
+                                </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Summary -->
+        <div class="mt-3 p-3 bg-light rounded">
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <strong class="text-primary">{{ appointments|selectattr('status', 'equalto', 'scheduled')|list|length }}</strong>
+                    <small class="d-block text-muted">Scheduled</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-success">{{ appointments|selectattr('status', 'equalto', 'completed')|list|length }}</strong>
+                    <small class="d-block text-muted">Completed</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-secondary">{{ appointments|selectattr('status', 'equalto', 'cancelled')|list|length }}</strong>
+                    <small class="d-block text-muted">Cancelled</small>
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-info">{{ appointments|length }}</strong>
+                    <small class="d-block text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+            <h5>No Appointments Found</h5>
+            <p class="text-muted">You don't have any appointments scheduled yet.</p>
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Book Your First Appointment
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Appointment Detail Modals -->
+{% for appointment in appointments %}
+<div class="modal fade" id="appointmentModal{{ appointment.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-calendar-alt me-2"></i>Appointment Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-user-md me-2"></i>Doctor Information</h6>
+                        <p class="mb-1"><strong>{{ appointment.doctor.name }}</strong></p>
+                        <p class="mb-1"><small class="text-muted">{{ appointment.doctor.specialty }}</small></p>
+                        {% if appointment.doctor.email %}
+                        <p class="mb-1"><small><i class="fas fa-envelope me-1"></i>{{ appointment.doctor.email }}</small></p>
+                        {% endif %}
+                        {% if appointment.doctor.phone %}
+                        <p class="mb-1"><small><i class="fas fa-phone me-1"></i>{{ appointment.doctor.phone }}</small></p>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-clock me-2"></i>Appointment Time</h6>
+                        <p class="mb-1"><strong>{{ appointment.appointment_date.strftime('%A, %B %d, %Y') }}</strong></p>
+                        <p class="mb-1">{{ appointment.appointment_date.strftime('%I:%M %p') }}</p>
+                        <p class="mb-1"><small class="text-muted">Duration: {{ appointment.duration }} minutes</small></p>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h6><i class="fas fa-comment-medical me-2"></i>Reason for Visit</h6>
+                <p>{{ appointment.reason or 'No reason specified' }}</p>
+                
+                {% if appointment.notes %}
+                <h6><i class="fas fa-sticky-note me-2"></i>Notes</h6>
+                <p>{{ appointment.notes }}</p>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>Status:</strong>
+                        {% if appointment.status == 'scheduled' %}
+                            <span class="badge bg-primary ms-2">Scheduled</span>
+                        {% elif appointment.status == 'completed' %}
+                            <span class="badge bg-success ms-2">Completed</span>
+                        {% elif appointment.status == 'cancelled' %}
+                            <span class="badge bg-secondary ms-2">Cancelled</span>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">
+                        Booked on {{ appointment.created_at.strftime('%B %d, %Y') }}
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                {% if appointment.status == 'scheduled' %}
+                <a href="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}" 
+                   class="btn btn-outline-danger"
+                   onclick="return confirm('Are you sure you want to cancel this appointment?')">
+                    <i class="fas fa-times me-1"></i>Cancel Appointment
+                </a>
+                {% endif %}
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const statusFilter = document.getElementById('statusFilter');
+    const specialtyFilter = document.getElementById('specialtyFilter');
+    const searchInput = document.getElementById('searchInput');
+    const table = document.getElementById('appointmentsTable');
+    const rows = table ? table.querySelectorAll('tbody tr') : [];
+
+    function filterTable() {
+        const statusValue = statusFilter.value;
+        const specialtyValue = specialtyFilter.value;
+        const searchValue = searchInput.value.toLowerCase();
+
+        rows.forEach(row => {
+            const status = row.dataset.status;
+            const specialty = row.dataset.specialty;
+            const text = row.textContent.toLowerCase();
+
+            const statusMatch = statusValue === 'all' || status === statusValue;
+            const specialtyMatch = specialtyValue === 'all' || specialty === specialtyValue;
+            const searchMatch = searchValue === '' || text.includes(searchValue);
+
+            if (statusMatch && specialtyMatch && searchMatch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    if (statusFilter) statusFilter.addEventListener('change', filterTable);
+    if (specialtyFilter) specialtyFilter.addEventListener('change', filterTable);
+    if (searchInput) searchInput.addEventListener('input', filterTable);
+});
+</script>
+{% endblock %}

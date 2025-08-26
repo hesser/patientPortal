@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Patient Portal{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-user me-2"></i>Welcome, {{ patient.first_name }} {{ patient.last_name }}</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-2">Here's an overview of your healthcare information.</p>
+                <small class="text-muted">
+                    <i class="fas fa-envelope me-1"></i>{{ patient.email }}
+                    {% if patient.phone %}
+                    <span class="ms-3"><i class="fas fa-phone me-1"></i>{{ patient.phone }}</span>
+                    {% endif %}
+                    <span class="ms-3"><i class="fas fa-calendar me-1"></i>Member since {{ patient.created_at.strftime('%B %Y') }}</span>
+                </small>
+                
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body py-2">
+                                <h6 class="card-title mb-2"><i class="fas fa-id-card me-2"></i>Personal Information</h6>
+                                <div class="row mb-1">
+                                    <div class="col-sm-4 text-muted">Date of Birth:</div>
+                                    <div class="col-sm-8">{{ patient.date_of_birth.strftime('%B %d, %Y') }}</div>
+                                </div>
+                                {% if patient.ssn %}
+                                <div class="row mb-1">
+                                    <div class="col-sm-4 text-muted">SSN:</div>
+                                    <div class="col-sm-8">{{ patient.ssn }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body py-2">
+                                <h6 class="card-title mb-2"><i class="fas fa-map-marker-alt me-2"></i>Address Information</h6>
+                                {% if patient.address_street %}
+                                <p class="mb-1">
+                                    {{ patient.address_street }}<br>
+                                    {% if patient.address_city and patient.address_state and patient.address_zip %}
+                                    {{ patient.address_city }}, {{ patient.address_state }} {{ patient.address_zip }}
+                                    {% endif %}
+                                </p>
+                                {% else %}
+                                <p class="text-muted mb-0"><small><i>No address information provided</i></small></p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body py-2">
+                                <h6 class="card-title mb-2"><i class="fas fa-heartbeat me-2"></i>Insurance Information</h6>
+                                {% if patient.insurance_carrier and patient.insurance_id %}
+                                <div class="row mb-1">
+                                    <div class="col-sm-4 text-muted">Carrier:</div>
+                                    <div class="col-sm-8">{{ patient.insurance_carrier }}</div>
+                                </div>
+                                <div class="row mb-1">
+                                    <div class="col-sm-4 text-muted">ID Number:</div>
+                                    <div class="col-sm-8">{{ patient.insurance_id }}</div>
+                                </div>
+                                {% else %}
+                                <p class="text-muted mb-0"><small><i>No insurance information provided</i></small></p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6 d-flex align-items-center justify-content-center">
+                        <a href="#" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-edit me-1"></i>Update Personal Information
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Upcoming Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if appointments %}
+                    {% for appointment in appointments %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2 {% if not loop.last %}mb-2{% endif %}">
+                        <div>
+                            <h6 class="mb-1">{{ appointment.doctor.name }}</h6>
+                            <small class="text-muted">{{ appointment.doctor.specialty }}</small><br>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                {{ appointment.appointment_date.strftime('%B %d, %Y at %I:%M %p') }}
+                            </small>
+                            {% if appointment.reason %}
+                            <br><small class="text-muted"><i class="fas fa-comment-medical me-1"></i>{{ appointment.reason[:50] }}{% if appointment.reason|length > 50 %}...{% endif %}</small>
+                            {% endif %}
+                        </div>
+                        <span class="badge bg-primary">{{ appointment.status.title() }}</span>
+                    </div>
+                    {% endfor %}
+                    <div class="mt-3">
+                        <a href="{{ url_for('appointments') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-list me-1"></i>View All Appointments
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-calendar-times fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-2">No upcoming appointments.</p>
+                        <a href="{{ url_for('book_appointment') }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus me-1"></i>Book Appointment
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Active Prescriptions</h5>
+            </div>
+            <div class="card-body">
+                {% if prescriptions %}
+                    {% for prescription in prescriptions %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2 {% if not loop.last %}mb-2{% endif %}">
+                        <div>
+                            <h6 class="mb-1">{{ prescription.medication_name }}</h6>
+                            <small class="text-muted">{{ prescription.dosage }} - {{ prescription.quantity }} pills</small><br>
+                            <small class="text-muted">
+                                <i class="fas fa-redo me-1"></i>
+                                {{ prescription.refills_remaining }} refills remaining
+                            </small>
+                            <br><small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>
+                                Prescribed {{ prescription.prescribed_date.strftime('%B %d, %Y') }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success d-block mb-1">{{ prescription.status.title() }}</span>
+                            {% if prescription.refills_remaining > 0 %}
+                            <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickRefillModal{{ prescription.id }}">
+                                <i class="fas fa-prescription-bottle me-1"></i>Refill
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div class="mt-3">
+                        <a href="{{ url_for('prescriptions') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-list me-1"></i>View All Prescriptions
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-prescription-bottle fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">No active prescriptions.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="fas fa-calendar-plus fa-2x text-primary mb-3"></i>
+                <h6 class="card-title">Book Appointment</h6>
+                <p class="card-text small text-muted flex-grow-1">Schedule with your preferred specialist</p>
+                <a href="{{ url_for('book_appointment') }}" class="btn btn-primary btn-sm mt-auto">
+                    <i class="fas fa-plus me-1"></i>Book Now
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="fas fa-list fa-2x text-info mb-3"></i>
+                <h6 class="card-title">View Appointments</h6>
+                <p class="card-text small text-muted flex-grow-1">See all your scheduled appointments</p>
+                <a href="{{ url_for('appointments') }}" class="btn btn-outline-info btn-sm mt-auto">
+                    <i class="fas fa-eye me-1"></i>View All
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="fas fa-prescription-bottle fa-2x text-success mb-3"></i>
+                <h6 class="card-title">Prescriptions</h6>
+                <p class="card-text small text-muted flex-grow-1">Manage medications and refills</p>
+                <a href="{{ url_for('prescriptions') }}" class="btn btn-outline-success btn-sm mt-auto">
+                    <i class="fas fa-pills me-1"></i>Manage
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="fas fa-code fa-2x text-warning mb-3"></i>
+                <h6 class="card-title">API Access</h6>
+                <p class="card-text small text-muted flex-grow-1">Developer API documentation</p>
+                <button class="btn btn-outline-warning btn-sm mt-auto" data-bs-toggle="modal" data-bs-target="#apiModal">
+                    <i class="fas fa-book me-1"></i>View Docs
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats Row -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h3 class="text-primary mb-1">{{ appointments|length }}</h3>
+                            <small class="text-muted">Upcoming Appointments</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h3 class="text-success mb-1">{{ prescriptions|length }}</h3>
+                            <small class="text-muted">Active Prescriptions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            {% set refills_available = prescriptions|selectattr('refills_remaining', 'gt', 0)|list|length %}
+                            <h3 class="text-info mb-1">{{ refills_available }}</h3>
+                            <small class="text-muted">Refills Available</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h3 class="text-warning mb-1">{{ patient.id }}</h3>
+                            <small class="text-muted">Patient ID</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Refill Modals -->
+{% for prescription in prescriptions %}
+{% if prescription.refills_remaining > 0 %}
+<div class="modal fade" id="quickRefillModal{{ prescription.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quick Refill - {{ prescription.medication_name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('request_refill') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="prescription_id" value="{{ prescription.id }}">
+                    
+                    <div class="mb-3">
+                        <label for="pharmacy_name{{ prescription.id }}" class="form-label">Pharmacy Name</label>
+                        <input type="text" class="form-control" id="pharmacy_name{{ prescription.id }}" 
+                               name="pharmacy_name" required placeholder="e.g., CVS Pharmacy">
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <strong>Prescription Details:</strong><br>
+                        <strong>Medication:</strong> {{ prescription.medication_name }}<br>
+                        <strong>Dosage:</strong> {{ prescription.dosage }}<br>
+                        <strong>Quantity:</strong> {{ prescription.quantity }}<br>
+                        <strong>Refills Remaining:</strong> {{ prescription.refills_remaining }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Refill Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- API Documentation Modal -->
+<div class="modal fade" id="apiModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-code me-2"></i>API Documentation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>For Developers:</strong> Use these endpoints to integrate with the Patient Portal API.
+                </div>
+                
+                <h6>Authentication</h6>
+                <p><strong>API Key:</strong> <code>demo-api-key-12345</code></p>
+                <p><strong>Base URL:</strong> <code>http://localhost:5000/api</code></p>
+                <p><strong>Header:</strong> Include <code>X-API-Key: demo-api-key-12345</code> in all requests.</p>
+                
+                <h6 class="mt-4">Available Endpoints</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge bg-primary">GET</span></td>
+                                <td><code>/api/appointments?patient_id={{ patient.id }}</code></td>
+                                <td>Get all appointments</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">POST</span></td>
+                                <td><code>/api/appointments</code></td>
+                                <td>Book new appointment</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-danger">DELETE</span></td>
+                                <td><code>/api/appointments/{id}?patient_id={{ patient.id }}</code></td>
+                                <td>Cancel appointment</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-primary">GET</span></td>
+                                <td><code>/api/prescriptions?patient_id={{ patient.id }}</code></td>
+                                <td>Get all prescriptions</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">POST</span></td>
+                                <td><code>/api/prescriptions/{id}/refill</code></td>
+                                <td>Request prescription refill</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-primary">GET</span></td>
+                                <td><code>/api/refills/{id}/status?patient_id={{ patient.id }}</code></td>
+                                <td>Check refill status</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-primary">GET</span></td>
+                                <td><code>/api/doctors?specialty=Cardiology</code></td>
+                                <td>Get available doctors</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">POST</span></td>
+                                <td><code>/api/patients</code></td>
+                                <td>Create a new patient</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-primary">GET</span></td>
+                                <td><code>/api/patients/{id}</code></td>
+                                <td>Get patient details</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <h6 class="mt-3">Example Request</h6>
+                <pre class="bg-light p-3 rounded"><code>curl -H "X-API-Key: demo-api-key-12345" \
+     "http://localhost:5000/api/appointments?patient_id={{ patient.id }}"</code></pre>
+                
+                <div class="alert alert-info mt-3">
+                    <small><i class="fas fa-info-circle me-1"></i>Your Patient ID is <strong>{{ patient.id }}</strong> - use this in API calls that require patient_id.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

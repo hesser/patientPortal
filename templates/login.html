@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Patient Portal{% endblock %}
+
+{% block content %}
+<!-- Debug info: Start of login.html content block -->
+<div class="container">
+    <div class="login-container">
+        <div class="card login-card">
+            <div class="card-header text-center">
+                <h4><i class="fas fa-sign-in-alt me-2"></i>Patient Login</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" required 
+                                   placeholder="Enter your username">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input type="password" class="form-control" id="password" name="password" required 
+                                   placeholder="Enter your password">
+                        </div>
+                    </div>
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="remember">
+                        <label class="form-check-label" for="remember">
+                            Remember me
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login
+                    </button>
+                </form>
+                
+                <div class="text-center">
+                    <p class="mb-2">Don't have an account? <a href="{{ url_for('register') }}" class="text-decoration-none">Register here</a></p>
+                    <hr>
+                    <div class="alert alert-info py-2">
+                        <small>
+                            <strong>Demo Account:</strong><br>
+                            Username: <code>john_doe</code><br>
+                            Password: <code>password123</code>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-focus on username field
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('username').focus();
+});
+</script>
+<!-- Debug info: End of login.html content block -->
+{% endblock %}

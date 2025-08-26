@@ -1,0 +1,449 @@
+{
+	"info": {
+		"_postman_id": "e5a8d890-1af3-4ad3-9c8a-3f1a8e8b8e7a",
+		"name": "Patient Portal API",
+		"description": "A collection of API endpoints for the Patient Portal application",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Login",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"admin\",\n    \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"auth",
+								"login"
+							]
+						},
+						"description": "Authenticate a user (patient or admin) and get a token"
+					},
+					"response": []
+				},
+				{
+					"name": "Patient Lookup by Phone",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"phone_number\": \"555-123-4567\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/patients/lookup",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients",
+								"lookup"
+							]
+						},
+						"description": "Look up a patient by phone number and return comprehensive information including appointments and prescriptions"
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication-related endpoints"
+		},
+		{
+			"name": "Patients",
+			"item": [
+				{
+					"name": "Get All Patients",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/patients?limit=10&offset=0&search=",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Number of patients to return"
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "Pagination offset"
+								},
+								{
+									"key": "search",
+									"value": "",
+									"description": "Search term to filter patients"
+								}
+							]
+						},
+						"description": "Get a list of patients with pagination and optional search"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Patient by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/patients/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients",
+								"1"
+							]
+						},
+						"description": "Get detailed information about a specific patient"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Patient",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"username\": \"new_patient\",\n    \"email\": \"patient@example.com\",\n    \"password\": \"password123\",\n    \"first_name\": \"New\",\n    \"last_name\": \"Patient\",\n    \"date_of_birth\": \"1990-01-01\",\n    \"phone\": \"555-123-4567\",\n    \"insurance_carrier\": \"Blue Cross\",\n    \"insurance_id\": \"BC123456789\",\n    \"address_street\": \"123 Main St\",\n    \"address_city\": \"Anytown\",\n    \"address_state\": \"CA\",\n    \"address_zip\": \"90210\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/patients",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients"
+							]
+						},
+						"description": "Create a new patient record"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Patient",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"first_name\": \"Updated\",\n    \"last_name\": \"Patient\",\n    \"phone\": \"555-987-6543\",\n    \"address\": {\n        \"street\": \"456 Oak Ave\",\n        \"city\": \"New City\",\n        \"state\": \"NY\",\n        \"zip\": \"10001\"\n    },\n    \"insurance_carrier\": \"Aetna\",\n    \"insurance_id\": \"AE987654321\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/patients/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients",
+								"1"
+							]
+						},
+						"description": "Update an existing patient's information"
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Patient",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/patients/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"patients",
+								"1"
+							]
+						},
+						"description": "Delete a patient and all associated records"
+					},
+					"response": []
+				}
+			],
+			"description": "Patient management endpoints"
+		},
+		{
+			"name": "Appointments",
+			"item": [
+				{
+					"name": "Get All Appointments",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/appointments?limit=10&offset=0&patient_id=&status=",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10",
+									"description": "Number of appointments to return"
+								},
+								{
+									"key": "offset",
+									"value": "0",
+									"description": "Pagination offset"
+								},
+								{
+									"key": "patient_id",
+									"value": "",
+									"description": "Filter by patient ID"
+								},
+								{
+									"key": "status",
+									"value": "",
+									"description": "Filter by status (scheduled, completed, cancelled)"
+								}
+							]
+						},
+						"description": "Get a list of appointments with pagination and optional filters"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Appointment by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/appointments/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments",
+								"1"
+							]
+						},
+						"description": "Get detailed information about a specific appointment"
+					},
+					"response": []
+				},
+				{
+					"name": "Create Appointment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"patient_id\": 1,\n    \"requested_specialty\": \"Cardiology\",\n    \"requested_date\": \"15-10-2023\",\n    \"requested_time\": \"10:30 AM\",\n    \"notes\": \"Annual checkup\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/appointments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments"
+							]
+						},
+						"description": "Create a new appointment by specifying the patient ID, requested specialty, and preferred date/time. Supports multiple date formats (YYYY-MM-DD, DD-MM-YYYY, MM-DD-YYYY) and time formats (HH:MM, H:MM AM/PM, etc.)"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Appointment",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"doctor_id\": 2,\n    \"requested_date\": \"11/10/2023\",\n    \"requested_time\": \"11.15 AM\",\n    \"status\": \"scheduled\",\n    \"notes\": \"Rescheduled from previous appointment\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/appointments/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments",
+								"1"
+							]
+						},
+						"description": "Update an existing appointment's details including doctor, date/time, status, or notes. Supports flexible date and time formats."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Appointment (ISO format)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"appointment_date\": \"2023-11-10T11:15:00\",\n    \"status\": \"scheduled\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/appointments/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments",
+								"1"
+							]
+						},
+						"description": "Alternative way to update an appointment using ISO-formatted date"
+					},
+					"response": []
+				},
+				{
+					"name": "Cancel Appointment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"reason\": \"Patient requested cancellation due to schedule conflict\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/appointments/1/cancel",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"appointments",
+								"1",
+								"cancel"
+							]
+						},
+						"description": "Cancel an existing appointment with an optional reason"
+					},
+					"response": []
+				}
+			],
+			"description": "Appointment management endpoints with flexible date/time format support"
+		},
+		{
+			"name": "Doctors",
+			"item": [
+				{
+					"name": "Get All Doctors",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/doctors",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"doctors"
+							]
+						},
+						"description": "Get a list of all doctors"
+					},
+					"response": []
+				}
+			],
+			"description": "Doctor management endpoints"
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:5000",
+			"type": "string",
+			"description": "Base URL for the Patient Portal API"
+		}
+	]
+}

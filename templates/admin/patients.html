@@ -1,0 +1,177 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Manage Patients - Admin Portal{% endblock %}
+{% block page_title %}Manage Patients{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Patient Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h3 class="text-danger mb-1">{{ patients|length }}</h3>
+                            <small class="text-muted">Total Patients</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h3 class="text-info mb-1">{{ new_patients }}</h3>
+                            <small class="text-muted">New This Month</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h3 class="text-success mb-1">{{ active_patients }}</h3>
+                            <small class="text-muted">Active Patients</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-search me-2"></i>Search Patients</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('admin_patients') }}" method="GET" class="row g-3">
+                    <div class="col-md-5">
+                        <input type="text" class="form-control" name="search" placeholder="Name, Email, or ID" value="{{ request.args.get('search', '') }}">
+                    </div>
+                    <div class="col-md-5">
+                        <select class="form-select" name="filter">
+                            <option value="all" {% if request.args.get('filter') == 'all' or not request.args.get('filter') %}selected{% endif %}>All Patients</option>
+                            <option value="new" {% if request.args.get('filter') == 'new' %}selected{% endif %}>New Patients</option>
+                            <option value="with_appointments" {% if request.args.get('filter') == 'with_appointments' %}selected{% endif %}>With Appointments</option>
+                            <option value="with_prescriptions" {% if request.args.get('filter') == 'with_prescriptions' %}selected{% endif %}>With Prescriptions</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-danger w-100"><i class="fas fa-search"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Patient List</h5>
+        <a href="{{ url_for('admin_add_patient') }}" class="btn btn-sm btn-danger">
+            <i class="fas fa-plus me-1"></i>Add New Patient
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Date of Birth</th>
+                        <th>Appointments</th>
+                        <th>Prescriptions</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                    <tr>
+                        <td>{{ patient.id }}</td>
+                        <td>
+                            <a href="{{ url_for('admin_patient_detail', patient_id=patient.id) }}" class="text-decoration-none fw-bold">
+                                {{ patient.first_name }} {{ patient.last_name }}
+                            </a>
+                        </td>
+                        <td>{{ patient.email }}</td>
+                        <td>{{ patient.phone or '-' }}</td>
+                        <td>{{ patient.date_of_birth.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ patient.appointments|length }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-success">{{ patient.prescriptions|length }}</span>
+                        </td>
+                        <td>{{ patient.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin_patient_detail', patient_id=patient.id) }}" class="btn btn-outline-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('admin_edit_patient', patient_id=patient.id) }}" class="btn btn-outline-success" title="Edit Patient">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ patient.id }}" title="Delete Patient">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not patients %}
+        <div class="text-center py-5">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <p class="lead text-muted">No patients found</p>
+            <a href="{{ url_for('admin_add_patient') }}" class="btn btn-danger">
+                <i class="fas fa-plus me-1"></i>Add New Patient
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-footer">
+        <nav>
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item {% if not prev_page %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('admin_patients', page=prev_page, search=request.args.get('search', ''), filter=request.args.get('filter', 'all')) }}">Previous</a>
+                </li>
+                {% for p in range(1, total_pages + 1) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('admin_patients', page=p, search=request.args.get('search', ''), filter=request.args.get('filter', 'all')) }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                <li class="page-item {% if not next_page %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('admin_patients', page=next_page, search=request.args.get('search', ''), filter=request.args.get('filter', 'all')) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modals -->
+{% for patient in patients %}
+<div class="modal fade" id="deleteModal{{ patient.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong>{{ patient.first_name }} {{ patient.last_name }}</strong>?</p>
+                <p class="text-danger">This action cannot be undone. All patient data, appointments, and prescriptions will be permanently deleted.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('admin_delete_patient', patient_id=patient.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Delete Patient</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

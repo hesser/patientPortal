@@ -1,0 +1,279 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Patient Details - Admin Portal{% endblock %}
+{% block page_title %}Patient Details: {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<div class="row mb-3">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin_patients') }}">Patients</a></li>
+                <li class="breadcrumb-item active">{{ patient.first_name }} {{ patient.last_name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-user me-2"></i>Basic Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center" style="width: 100px; height: 100px;">
+                        <i class="fas fa-user fa-3x text-secondary"></i>
+                    </div>
+                    <h5 class="mt-3 mb-0">{{ patient.first_name }} {{ patient.last_name }}</h5>
+                    <p class="text-muted small">Patient ID: {{ patient.id }}</p>
+                </div>
+                
+                <div class="mb-3 pb-3 border-bottom">
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Username:</div>
+                        <div class="col-7">{{ patient.username }}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Email:</div>
+                        <div class="col-7">{{ patient.email }}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Phone:</div>
+                        <div class="col-7">{{ patient.phone or 'Not provided' }}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Date of Birth:</div>
+                        <div class="col-7">{{ patient.date_of_birth.strftime('%B %d, %Y') }}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Age:</div>
+                        <div class="col-7">{{ ((today - patient.date_of_birth).days / 365)|int }} years</div>
+                    </div>
+                </div>
+                
+                <div class="mb-3 pb-3 border-bottom">
+                    <h6 class="mb-3"><i class="fas fa-shield-alt me-2"></i>Sensitive Information</h6>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">SSN:</div>
+                        <div class="col-7">{{ patient.ssn or 'Not provided' }}</div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Registered:</div>
+                        <div class="col-7">{{ patient.created_at.strftime('%Y-%m-%d') }}</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-5 text-muted">Last Login:</div>
+                        <div class="col-7">{{ last_login or 'Never' }}</div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('admin_edit_patient', patient_id=patient.id) }}" class="btn btn-outline-primary">
+                        <i class="fas fa-edit me-1"></i>Edit Patient
+                    </a>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deletePatientModal">
+                        <i class="fas fa-trash me-1"></i>Delete Patient
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-heartbeat me-2"></i>Insurance Information</h5>
+            </div>
+            <div class="card-body">
+                {% if patient.insurance_carrier or patient.insurance_id %}
+                <div class="row mb-2">
+                    <div class="col-5 text-muted">Carrier:</div>
+                    <div class="col-7">{{ patient.insurance_carrier }}</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-5 text-muted">ID Number:</div>
+                    <div class="col-7">{{ patient.insurance_id }}</div>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No insurance information provided</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Address Information</h5>
+            </div>
+            <div class="card-body">
+                {% if patient.address_street %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="row mb-2">
+                            <div class="col-5 text-muted">Street:</div>
+                            <div class="col-7">{{ patient.address_street }}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-5 text-muted">City:</div>
+                            <div class="col-7">{{ patient.address_city }}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-5 text-muted">State:</div>
+                            <div class="col-7">{{ patient.address_state }}</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-5 text-muted">ZIP Code:</div>
+                            <div class="col-7">{{ patient.address_zip }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="ratio ratio-16x9">
+                            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.9663095343034!2d-74.00425908429834!3d40.74076097932871!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259bf5c1654f3%3A0xc80f9cfce5383d5d!2sEmpire%20State%20Building!5e0!3m2!1sen!2sus!4v1590785265728!5m2!1sen!2sus" allowfullscreen="" loading="lazy"></iframe>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">No address information provided</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Appointments</h5>
+                        <span class="badge bg-info">{{ patient.appointments|length }}</span>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if patient.appointments %}
+                        <div class="list-group list-group-flush">
+                            {% for appointment in patient.appointments %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ appointment.doctor.name }}</h6>
+                                    <small class="text-muted">{{ appointment.appointment_date.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <p class="mb-1 small">{{ appointment.doctor.specialty }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ appointment.appointment_date.strftime('%I:%M %p') }}
+                                    <span class="ms-2 badge {% if appointment.status == 'scheduled' %}bg-primary{% elif appointment.status == 'cancelled' %}bg-danger{% else %}bg-success{% endif %}">{{ appointment.status }}</span>
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted mb-0">No appointments</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-pills me-2"></i>Prescriptions</h5>
+                        <span class="badge bg-success">{{ patient.prescriptions|length }}</span>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if patient.prescriptions %}
+                        <div class="list-group list-group-flush">
+                            {% for prescription in patient.prescriptions %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ prescription.medication_name }}</h6>
+                                    <small class="text-muted">{{ prescription.prescribed_date.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <p class="mb-1 small">{{ prescription.dosage }} - {{ prescription.quantity }} pills</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-redo me-1"></i>{{ prescription.refills_remaining }} refills
+                                    <span class="ms-2 badge {% if prescription.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ prescription.status }}</span>
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted mb-0">No prescriptions</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Activity Log</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ patient.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td><span class="badge bg-primary">Account Created</span></td>
+                                <td>Patient account created</td>
+                            </tr>
+                            {% if patient.appointments %}
+                            {% for appointment in patient.appointments %}
+                            <tr>
+                                <td>{{ appointment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td><span class="badge bg-info">Appointment</span></td>
+                                <td>Appointment {{ appointment.status }} with {{ appointment.doctor.name }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% endif %}
+                            {% if patient.prescriptions %}
+                            {% for prescription in patient.prescriptions %}
+                            <tr>
+                                <td>{{ prescription.prescribed_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td><span class="badge bg-success">Prescription</span></td>
+                                <td>Prescription for {{ prescription.medication_name }} created</td>
+                            </tr>
+                            {% endfor %}
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deletePatientModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong>{{ patient.first_name }} {{ patient.last_name }}</strong>?</p>
+                <p class="text-danger">This action cannot be undone. All patient data, appointments, and prescriptions will be permanently deleted.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ url_for('admin_delete_patient', patient_id=patient.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-danger">Delete Patient</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
